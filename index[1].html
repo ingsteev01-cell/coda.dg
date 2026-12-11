@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="ht">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CODA POS - Centre d'Ouverture pour le Développement des Affaires</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        // Configure Tailwind custom colors and Inter typography
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            DEFAULT: '#13294B',
+                            light: '#1E3A66',
+                            dark: '#0C1B33',
+                        },
+                        terracotta: {
+                            DEFAULT: '#E63900',
+                            light: '#FF6B00',
+                            dark: '#C23000',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Mobile-first touch & scroll optimizations */
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(24px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Print styles for 58mm thermal receipts and standard PDF export */
+        @media print {
+            @page {
+                size: 58mm auto;
+                margin: 2mm;
+            }
+            html, body {
+                width: 58mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+            }
+            body * {
+                visibility: hidden;
+            }
+            #receipt-modal,
+            #receipt-modal * {
+                visibility: visible;
+            }
+            #receipt-modal {
+                position: static !important;
+                display: block !important;
+                width: 58mm !important;
+                max-width: 58mm !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: #ffffff !important;
+            }
+            #receipt-card {
+                width: 54mm !important;
+                max-width: 54mm !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                padding: 2mm !important;
+                margin: 0 !important;
+                max-height: none !important;
+                overflow: visible !important;
+                color: #000000 !important;
+                background: #ffffff !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col max-w-md mx-auto shadow-2xl relative">
+
+    <!-- ==================== TOP APP BAR ==================== -->
+    <header class="bg-navy text-white px-4 py-3 sticky top-0 z-30 flex items-center justify-between shadow-md">
+        <div class="flex items-center gap-3 min-w-0">
+            <!-- Brand Logo (1000017378.png with inline SVG fallback) -->
+            <div class="w-11 h-11 rounded-2xl bg-white p-1 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
+                <img
+                    src="1000017378.png"
+                    alt="Logo CODA"
+                    class="w-full h-full object-contain"
+                    onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+                >
+                <svg viewBox="0 0 100 100" class="w-full h-full hidden" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="hdrRed" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#FF6B00"/>
+                            <stop offset="55%" stop-color="#E63900"/>
+                            <stop offset="100%" stop-color="#B32400"/>
+                        </linearGradient>
+                        <linearGradient id="hdrSilver" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#F8FAFC"/>
+                            <stop offset="55%" stop-color="#CBD5E1"/>
+                            <stop offset="100%" stop-color="#64748B"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M22,72 C35,92 68,94 84,74 C94,61 93,40 82,28 C87,42 82,60 68,70 C54,80 35,79 22,72 Z" fill="url(#hdrSilver)"/>
+                    <path d="M26,56 C35,44 54,42 68,52 C77,58 81,68 79,78 C88,65 86,46 73,36 C58,25 36,28 24,43 C21,47 22,52 26,56 Z" fill="url(#hdrSilver)"/>
+                    <path d="M82,26 C67,6 34,6 18,26 C6,41 7,65 20,78 C14,62 19,43 33,32 C47,21 67,22 82,26 Z" fill="url(#hdrRed)"/>
+                    <path d="M74,42 C64,54 45,56 31,46 C22,40 18,30 20,20 C11,33 13,52 26,62 C41,73 63,70 75,55 C78,51 77,46 74,42 Z" fill="url(#hdrRed)"/>
+                </svg>
+            </div>
+            <div class="min-w-0">
+                <h1 class="font-extrabold text-base leading-tight tracking-tight truncate">CODA POS</h1>
+                <p class="text-[11px] text-slate-200 leading-tight truncate">Centre d'Ouverture pour le Développement des Affaires</p>
+                <p class="text-[10px] text-slate-300 leading-tight truncate">Cap-H, Madeline, Rte galman. • 34712493 / 32295332</p>
+            </div>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-navy-light text-emerald-300 border border-white/10 shrink-0 ml-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            POS
+        </span>
+    </header>
+
+    <!-- Non-blocking Toast Banner -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl text-xs font-semibold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 flex items-center gap-2 max-w-[90vw] text-center">
+        <span id="toast-msg"></span>
+    </div>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 overflow-y-auto pb-40">
+
+        <!-- TAB 1: POS / VANN -->
+        <section id="tab-vann" class="p-4 space-y-4">
+            <!-- Search & Category Filter -->
+            <div class="space-y-2.5">
+                <div class="relative">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input
+                        type="text"
+                        id="search-input"
+                        oninput="renderSellGrid()"
+                        placeholder="Chèche pwodwi oswa sèvis CODA..."
+                        class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy"
+                    >
+                </div>
+
+                <div class="flex gap-2 overflow-x-auto no-scrollbar">
+                    <button type="button" onclick="setCategoryFilter('Tout')" data-cat="Tout" class="cat-pill px-4 py-1.5 rounded-full text-xs font-bold bg-navy text-white transition whitespace-nowrap">
+                        Tout
+                    </button>
+                    <button type="button" onclick="setCategoryFilter('Pwodwi')" data-cat="Pwodwi" class="cat-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 transition whitespace-nowrap">
+                        Pwodwi
+                    </button>
+                    <button type="button" onclick="setCategoryFilter('Sèvis')" data-cat="Sèvis" class="cat-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 transition whitespace-nowrap">
+                        Sèvis
+                    </button>
+                </div>
+            </div>
+
+            <!-- Products & Services Grid -->
+            <div id="sell-grid" class="grid grid-cols-2 gap-3"></div>
+
+            <!-- Active Sale Basket / Line Items with Direct Numeric Quantity & Subtotals -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-xs space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="font-extrabold text-sm text-navy">Panye Vant Aktif</h2>
+                        <p class="text-[11px] text-slate-500">Tape kantite a dirèkteman nan bwat nimewo a</p>
+                    </div>
+                    <button type="button" onclick="clearCart()" class="text-xs font-semibold text-red-600 hover:underline px-2 py-1 rounded-xl">
+                        Vide panye
+                    </button>
+                </div>
+
+                <div id="active-cart-list" class="space-y-2.5"></div>
+
+                <div class="border-t border-slate-100 pt-3 flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-600 uppercase">Total Panye</span>
+                    <span id="active-cart-total" class="text-lg font-extrabold text-navy">0 HTG</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: PWODWI (CATALOG) -->
+        <section id="tab-pwodwi" class="p-4 space-y-4 hidden">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="font-extrabold text-base text-navy">Katalòg Pwodwi & Sèvis</h2>
+                    <p class="text-xs text-slate-500">Ajoute, modifye, oswa efase atik ak stock</p>
+                </div>
+                <button type="button" onclick="openAddProductModal()" class="bg-terracotta hover:bg-terracotta-dark active:scale-95 text-white px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span>Ajoute</span>
+                </button>
+            </div>
+
+            <div id="catalog-list" class="space-y-2.5"></div>
+        </section>
+
+        <!-- TAB 3: ISTORIK (SALES HISTORY) -->
+        <section id="tab-istorik" class="p-4 space-y-4 hidden">
+            <div class="bg-navy text-white rounded-3xl p-4 shadow-md relative overflow-hidden">
+                <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10"></div>
+                <p class="text-[11px] text-slate-300 font-semibold uppercase tracking-wider">Rezime Vant Jodi a</p>
+                <div class="flex items-baseline justify-between mt-1">
+                    <h2 id="today-total" class="text-2xl font-extrabold">0 HTG</h2>
+                    <span id="today-count" class="text-xs bg-white/15 px-3 py-1 rounded-full font-semibold">0 vant</span>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+                <h3 class="font-extrabold text-sm text-navy">Istorik Resi & Vant</h3>
+                <button type="button" onclick="openClearHistoryModal()" class="text-xs text-red-600 font-semibold hover:underline px-2 py-1 rounded-xl">
+                    Efase istorik
+                </button>
+            </div>
+
+            <div id="history-list" class="space-y-2.5"></div>
+        </section>
+    </main>
+
+    <!-- ==================== FLOATING PAY BAR (VANN TAB) ==================== -->
+    <div id="floating-cart" class="fixed bottom-16 left-1/2 -translate-x-1/2 w-full max-w-md px-4 pb-2 z-20 hidden">
+        <button type="button" onclick="openCheckoutModal()" class="w-full bg-terracotta hover:bg-terracotta-dark active:scale-[0.98] text-white rounded-2xl p-3.5 shadow-xl flex items-center justify-between transition">
+            <div class="flex items-center gap-3">
+                <div id="cart-badge-count" class="bg-white/20 w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-sm">
+                    0
+                </div>
+                <div class="text-left">
+                    <p class="text-[11px] text-white/85 font-medium">Panye Pare pou Vant</p>
+                    <p id="cart-bar-total" class="font-extrabold text-base leading-tight">0 HTG</p>
+                </div>
+            </div>
+            <span class="inline-flex items-center gap-1 font-extrabold text-xs bg-white text-terracotta px-4 py-2.5 rounded-xl shadow-xs">
+                <span>Peye / Vann</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                </svg>
+            </span>
+        </button>
+    </div>
+
+    <!-- ==================== BOTTOM NAVIGATION ==================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-slate-200 px-2 py-1.5 flex justify-around items-center z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+        <button type="button" onclick="switchTab('vann')" data-tab="vann" class="nav-btn flex flex-col items-center justify-center py-1.5 px-4 rounded-2xl text-navy font-bold">
+            <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            <span class="text-[11px]">Vann</span>
+        </button>
+
+        <button type="button" onclick="switchTab('pwodwi')" data-tab="pwodwi" class="nav-btn flex flex-col items-center justify-center py-1.5 px-4 rounded-2xl text-slate-400 font-medium">
+            <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+            </svg>
+            <span class="text-[11px]">Pwodwi</span>
+        </button>
+
+        <button type="button" onclick="switchTab('istorik')" data-tab="istorik" class="nav-btn flex flex-col items-center justify-center py-1.5 px-4 rounded-2xl text-slate-400 font-medium">
+            <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+            </svg>
+            <span class="text-[11px]">Istorik</span>
+        </button>
+    </nav>
+
+    <!-- ==================== MODAL 1: CHECKOUT & CUSTOMER REGISTRATION ==================== -->
+    <div id="checkout-modal" class="fixed inset-0 bg-slate-900/65 z-40 hidden flex items-end justify-center">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 max-h-[92vh] overflow-y-auto animate-slide-up shadow-2xl space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div>
+                    <h2 class="font-extrabold text-lg text-navy">Anrejistre Vant & Peman</h2>
+                    <p class="text-xs text-slate-500">Ranpli enfòmasyon kliyan an epi chwazi mwayen peman an</p>
+                </div>
+                <button type="button" onclick="closeModal('checkout-modal')" class="p-2 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Line Items with Direct Numeric Quantity & Subtotal -->
+            <div id="checkout-items" class="space-y-2 max-h-48 overflow-y-auto pr-0.5"></div>
+
+            <!-- Total Box -->
+            <div class="bg-navy/5 border border-navy/15 rounded-2xl p-3.5 flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-navy">Total pou Peye</span>
+                <span id="checkout-total" class="text-xl font-extrabold text-navy">0 HTG</span>
+            </div>
+
+            <!-- Customer Registration Fields -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-navy">Enfòmasyon Kliyan</span>
+                    <span class="text-[11px] text-slate-400">Anrejistre ak vant lan</span>
+                </div>
+                <div>
+                    <label for="cust-name" class="text-xs font-semibold text-slate-700 block mb-1">Non kliyan</label>
+                    <input
+                        type="text"
+                        id="cust-name"
+                        placeholder="Egz: Jean Baptiste"
+                        class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-navy"
+                    >
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="cust-phone" class="text-xs font-semibold text-slate-700 block mb-1">Telefòn kliyan</label>
+                        <input
+                            type="tel"
+                            id="cust-phone"
+                            placeholder="Egz: 37123456 oswa 50937123456"
+                            class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-navy"
+                        >
+                    </div>
+                    <div>
+                        <label for="cust-address" class="text-xs font-semibold text-slate-700 block mb-1">Adrès kliyan</label>
+                        <input
+                            type="text"
+                            id="cust-address"
+                            placeholder="Egz: Cap-Haïtien, Shada"
+                            class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-navy"
+                        >
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Methods: Kach, Kat, MonCash, Natcash -->
+            <div class="space-y-2">
+                <label class="text-xs font-extrabold uppercase tracking-wider text-slate-600 block">Mwayen Peman</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="selectPaymentMethod('Kach')" data-pay="Kach" class="pay-btn py-3 px-3 rounded-2xl border-2 border-navy bg-navy/5 text-navy font-extrabold text-xs flex items-center justify-center gap-2 transition">
+                        <span>💵</span>
+                        <span>Kach</span>
+                    </button>
+                    <button type="button" onclick="selectPaymentMethod('Kat')" data-pay="Kat" class="pay-btn py-3 px-3 rounded-2xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs flex items-center justify-center gap-2 transition">
+                        <span>💳</span>
+                        <span>Kat</span>
+                    </button>
+                    <button type="button" onclick="selectPaymentMethod('MonCash')" data-pay="MonCash" class="pay-btn py-3 px-3 rounded-2xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs flex items-center justify-center gap-2 transition">
+                        <span>📱</span>
+                        <span>MonCash</span>
+                    </button>
+                    <button type="button" onclick="selectPaymentMethod('Natcash')" data-pay="Natcash" class="pay-btn py-3 px-3 rounded-2xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs flex items-center justify-center gap-2 transition">
+                        <span>📲</span>
+                        <span>Natcash</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cash Received & Change / Balance Calculation -->
+            <div id="cash-section" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                <div>
+                    <label for="cash-received" class="text-xs font-semibold text-slate-700 block mb-1">Montan Kliyan an bay (HTG)</label>
+                    <input
+                        type="number"
+                        id="cash-received"
+                        min="0"
+                        step="any"
+                        placeholder="Antre montan kòb la..."
+                        oninput="calculateChange()"
+                        class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl font-bold text-base text-navy focus:outline-none focus:border-navy"
+                    >
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-200 text-sm">
+                    <span id="change-label" class="font-semibold text-slate-600">Monnen pou remèt:</span>
+                    <span id="change-due" class="font-extrabold text-base text-emerald-600">0 HTG</span>
+                </div>
+            </div>
+
+            <!-- Inline Checkout Feedback -->
+            <p id="checkout-error" class="text-xs font-semibold text-red-600 hidden"></p>
+
+            <!-- Confirm Sale Button -->
+            <button type="button" onclick="completeSale()" class="w-full bg-terracotta hover:bg-terracotta-dark active:scale-[0.98] text-white font-extrabold py-3.5 rounded-2xl shadow-lg transition text-base">
+                Konfime Vant lan
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: DIGITAL RECEIPT & ACTIONS ==================== -->
+    <div id="receipt-modal" class="fixed inset-0 bg-slate-900/75 z-50 hidden flex items-center justify-center p-3 overflow-y-auto">
+        <div id="receipt-card" class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl animate-slide-up space-y-3.5 max-h-[92vh] overflow-y-auto my-auto">
+
+            <!-- Company Header & Logo -->
+            <div class="flex flex-col items-center text-center border-b border-slate-100 pb-3">
+                <div class="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-200 p-1.5 flex items-center justify-center mb-2 overflow-hidden">
+                    <img
+                        src="1000017378.png"
+                        alt="Logo CODA"
+                        class="w-full h-full object-contain"
+                        onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+                    >
+                    <svg viewBox="0 0 100 100" class="w-full h-full hidden" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="recRed" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#FF6B00"/>
+                                <stop offset="55%" stop-color="#E63900"/>
+                                <stop offset="100%" stop-color="#B32400"/>
+                            </linearGradient>
+                            <linearGradient id="recSilver" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#F8FAFC"/>
+                                <stop offset="55%" stop-color="#CBD5E1"/>
+                                <stop offset="100%" stop-color="#64748B"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M22,72 C35,92 68,94 84,74 C94,61 93,40 82,28 C87,42 82,60 68,70 C54,80 35,79 22,72 Z" fill="url(#recSilver)"/>
+                        <path d="M26,56 C35,44 54,42 68,52 C77,58 81,68 79,78 C88,65 86,46 73,36 C58,25 36,28 24,43 C21,47 22,52 26,56 Z" fill="url(#recSilver)"/>
+                        <path d="M82,26 C67,6 34,6 18,26 C6,41 7,65 20,78 C14,62 19,43 33,32 C47,21 67,22 82,26 Z" fill="url(#recRed)"/>
+                        <path d="M74,42 C64,54 45,56 31,46 C22,40 18,30 20,20 C11,33 13,52 26,62 C41,73 63,70 75,55 C78,51 77,46 74,42 Z" fill="url(#recRed)"/>
+                    </svg>
+                </div>
+                <h2 class="font-extrabold text-sm text-navy leading-snug">Centre d'Ouverture pour le Développement des Affaires</h2>
+                <p class="text-[11px] font-bold text-terracotta mt-0.5">CODA</p>
+                <p class="text-[11px] text-slate-600 mt-0.5">Cap-H, Madeline, Rte galman.</p>
+                <p class="text-[11px] text-slate-600 font-medium">Tél: 34712493 / 32295332</p>
+            </div>
+
+            <!-- Status & Date/Time -->
+            <div class="text-center">
+                <span class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold">
+                    ✓ Resi Vant CODA
+                </span>
+                <p id="receipt-meta" class="text-[11px] text-slate-500 mt-1 font-medium"></p>
+            </div>
+
+            <!-- Receipt Body -->
+            <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 text-xs space-y-2.5">
+                <!-- Customer Info -->
+                <div id="receipt-customer-box" class="bg-white rounded-xl p-2.5 border border-slate-100 space-y-0.5">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Kliyan</p>
+                    <p id="receipt-cust-name" class="font-bold text-navy"></p>
+                    <p id="receipt-cust-phone" class="text-slate-600"></p>
+                    <p id="receipt-cust-address" class="text-slate-600"></p>
+                </div>
+
+                <!-- Payment Method -->
+                <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                    <span class="font-bold text-navy">Mwayen Peman</span>
+                    <span id="receipt-method" class="font-extrabold text-terracotta"></span>
+                </div>
+
+                <!-- Line Items -->
+                <div id="receipt-items" class="space-y-1.5"></div>
+
+                <!-- Totals & Balance -->
+                <div class="border-t border-slate-200 pt-2 space-y-1">
+                    <div class="flex justify-between font-extrabold text-sm text-navy">
+                        <span>TOTAL</span>
+                        <span id="receipt-total">0 HTG</span>
+                    </div>
+                    <div id="receipt-cash-box" class="space-y-1 text-[11px] text-slate-600 hidden">
+                        <div class="flex justify-between">
+                            <span>Montan Resevwa:</span>
+                            <span id="receipt-received" class="font-semibold">0 HTG</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span id="receipt-balance-label">Monnen / Balans:</span>
+                            <span id="receipt-balance" class="font-bold text-emerald-700">0 HTG</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PNG Preview Box (helps users save/share image even inside sandboxed previews) -->
+            <div id="png-preview-panel" class="no-print bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2 hidden">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-extrabold text-navy">Apèsi Imaj Resi (PNG)</span>
+                    <button type="button" onclick="hidePngPreview()" class="text-[11px] font-bold text-slate-500 hover:text-navy">Fèmen</button>
+                </div>
+                <img id="receipt-png-preview" alt="Apèsi Resi PNG" class="w-full rounded-xl border border-slate-200 bg-white">
+                <a id="receipt-png-direct-link" download="CODA-Resi.png" class="block w-full text-center bg-navy text-white font-bold py-2 rounded-xl text-xs">
+                    Louvri / Sove Imaj PNG
+                </a>
+            </div>
+
+            <!-- Fallback Helper Box for Print / WhatsApp in Restricted Sandboxes -->
+            <div id="action-fallback-panel" class="no-print bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2 hidden">
+                <div class="flex items-center justify-between">
+                    <span id="fallback-title" class="text-[11px] font-extrabold text-amber-900">Lyen / Tèks Resi</span>
+                    <button type="button" onclick="hideFallbackPanel()" class="text-[11px] font-bold text-amber-800">Fèmen</button>
+                </div>
+                <p id="fallback-message" class="text-[11px] text-amber-800"></p>
+                <a id="fallback-wa-link" target="_blank" rel="noopener noreferrer" class="block w-full text-center bg-emerald-600 text-white font-bold py-2 rounded-xl text-xs hidden">
+                    Louvri Lyen WhatsApp la
+                </a>
+                <textarea id="fallback-text-area" rows="5" readonly class="w-full p-2 bg-white border border-amber-200 rounded-xl text-[11px] text-slate-800 font-mono"></textarea>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="space-y-2 no-print">
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="printReceipt()" class="bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-navy font-bold py-2.5 px-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                        </svg>
+                        <span>Enprime (PDF / 58mm)</span>
+                    </button>
+
+                    <button type="button" onclick="downloadReceiptImage()" class="bg-navy/10 hover:bg-navy/20 active:scale-[0.98] text-navy font-bold py-2.5 px-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        <span>Telechaje Imaj (PNG)</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="sendWhatsAppReceipt()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold py-3 px-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+                        <span>💬</span>
+                        <span>Voye sou WhatsApp</span>
+                    </button>
+
+                    <button type="button" id="copy-receipt-btn" onclick="copyReceiptText()" class="bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white font-bold py-3 px-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+                        <span>📋</span>
+                        <span>Kopye Resi</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Primary Close / New Sale Button -->
+            <button type="button" id="receipt-action-btn" onclick="startNewSale()" class="no-print w-full bg-navy hover:bg-navy-light active:scale-[0.98] text-white font-extrabold py-3.5 rounded-2xl shadow-md transition text-sm">
+                Nouvo Vant
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: ADD / EDIT PRODUCT OR SERVICE ==================== -->
+    <div id="add-product-modal" class="fixed inset-0 bg-slate-900/65 z-40 hidden flex items-end justify-center">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 animate-slide-up shadow-2xl space-y-4">
+            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                <h2 id="product-modal-title" class="font-extrabold text-lg text-navy">Ajoute Pwodwi / Sèvis</h2>
+                <button type="button" onclick="closeModal('add-product-modal')" class="p-2 rounded-full bg-slate-100 text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form onsubmit="handleSaveProduct(event)" class="space-y-3">
+                <input type="hidden" id="edit-prod-id" value="">
+
+                <div>
+                    <label for="new-prod-name" class="text-xs font-semibold text-slate-700 block mb-1">Non Pwodwi oswa Sèvis</label>
+                    <input
+                        type="text"
+                        id="new-prod-name"
+                        required
+                        placeholder="Egz: Plan Biznis CODA"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-navy"
+                    >
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="new-prod-price" class="text-xs font-semibold text-slate-700 block mb-1">Pri (HTG)</label>
+                        <input
+                            type="number"
+                            id="new-prod-price"
+                            required
+                            min="1"
+                            step="any"
+                            placeholder="2500"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-navy"
+                        >
+                    </div>
+                    <div>
+                        <label for="new-prod-cat" class="text-xs font-semibold text-slate-700 block mb-1">Kategori</label>
+                        <select id="new-prod-cat" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-navy">
+                            <option value="Pwodwi">Pwodwi</option>
+                            <option value="Sèvis">Sèvis</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="new-prod-stock" class="text-xs font-semibold text-slate-700 block mb-1">Kantite nan Stock</label>
+                    <input
+                        type="number"
+                        id="new-prod-stock"
+                        required
+                        min="0"
+                        step="1"
+                        placeholder="20"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-navy"
+                    >
+                </div>
+
+                <button type="submit" id="product-modal-submit" class="w-full bg-terracotta hover:bg-terracotta-dark text-white font-extrabold py-3.5 rounded-2xl shadow-md transition text-sm">
+                    Anrejistre nan Katalòg la
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 4: CLEAR HISTORY CONFIRMATION ==================== -->
+    <div id="clear-history-modal" class="fixed inset-0 bg-slate-900/65 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl text-center space-y-4">
+            <h3 class="font-extrabold text-base text-navy">Efase tout istorik la?</h3>
+            <p class="text-xs text-slate-500">Sa ap efase tout resi ak vant ki sove sou aparèy sa a.</p>
+            <div class="flex gap-2.5">
+                <button type="button" onclick="closeModal('clear-history-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">
+                    Anile
+                </button>
+                <button type="button" onclick="confirmClearHistory()" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-bold text-xs">
+                    Wi, Efase
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== APPLICATION SCRIPT ==================== -->
+    <script>
+        // Company constants for CODA POS
+        const COMPANY_INFO = {
+            name: "Centre d'Ouverture pour le Développement des Affaires",
+            shortName: "CODA",
+            address: "Cap-H, Madeline, Rte galman.",
+            phones: "34712493 / 32295332",
+            logoFile: "1000017378.png"
+        };
+
+        const STORAGE_KEYS = {
+            products: "coda_pos_v2_products",
+            history: "coda_pos_v2_history"
+        };
+
+        // Sample CODA products and services preloaded on first visit
+        const DEFAULT_PRODUCTS = [
+            { id: "p-1", name: "Tèminal CODA POS", price: 25000, category: "Pwodwi", stock: 12 },
+            { id: "p-2", name: "Enprimant Tèmik 58mm", price: 8500, category: "Pwodwi", stock: 18 },
+            { id: "p-3", name: "Abònman CODA (1 Mwa)", price: 2500, category: "Sèvis", stock: 99 },
+            { id: "p-4", name: "Enstalasyon & Fòmasyon CODA", price: 5000, category: "Sèvis", stock: 50 },
+            { id: "p-5", name: "Woulo Papye Tèmik (Pake 10)", price: 1200, category: "Pwodwi", stock: 40 },
+            { id: "p-6", name: "Asistans Teknik & Antretyen", price: 3500, category: "Sèvis", stock: 50 }
+        ];
+
+        // Application state
+        let products = [];
+        let salesHistory = [];
+        let cart = []; // { id, name, price, category, qty }
+        let currentCategory = "Tout";
+        let selectedPayment = "Kach";
+        let currentReceiptSale = null;
+
+        // Format number as HTG currency
+        function formatHTG(amount) {
+            const num = Number(amount) || 0;
+            return num.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " HTG";
+        }
+
+        // Display non-blocking toast message
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            const msgEl = document.getElementById("toast-msg");
+            msgEl.textContent = message;
+            toast.classList.remove("opacity-0");
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                toast.classList.add("opacity-0");
+            }, 2500);
+        }
+
+        // Load catalog and sales history from localStorage with safe fallback
+        function loadState() {
+            try {
+                const rawProds = localStorage.getItem(STORAGE_KEYS.products);
+                if (rawProds) {
+                    const parsed = JSON.parse(rawProds);
+                    products = Array.isArray(parsed) && parsed.length > 0 ? parsed : [...DEFAULT_PRODUCTS];
+                } else {
+                    products = [...DEFAULT_PRODUCTS];
+                    saveProducts();
+                }
+            } catch (err) {
+                console.error("Failed loading products:", err);
+                products = [...DEFAULT_PRODUCTS];
+            }
+
+            try {
+                const rawHistory = localStorage.getItem(STORAGE_KEYS.history);
+                const parsedHistory = rawHistory ? JSON.parse(rawHistory) : [];
+                salesHistory = Array.isArray(parsedHistory) ? parsedHistory : [];
+            } catch (err) {
+                console.error("Failed loading sales history:", err);
+                salesHistory = [];
+            }
+        }
+
+        function saveProducts() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
+            } catch (err) {
+                console.error("Failed saving products:", err);
+            }
+        }
+
+        function saveHistory() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(salesHistory));
+            } catch (err) {
+                console.error("Failed saving history:", err);
+            }
+        }
+
+        // Switch between POS / Vant, Pwodwi, and Istorik tabs
+        function switchTab(tabName) {
+            ["vann", "pwodwi", "istorik"].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tabName);
+            });
+
+            document.querySelectorAll(".nav-btn").forEach(btn => {
+                const isActive = btn.dataset.tab === tabName;
+                btn.classList.toggle("text-navy", isActive);
+                btn.classList.toggle("font-bold", isActive);
+                btn.classList.toggle("text-slate-400", !isActive);
+                btn.classList.toggle("font-medium", !isActive);
+            });
+
+            if (tabName === "vann") {
+                renderSellGrid();
+                renderActiveCart();
+            } else if (tabName === "pwodwi") {
+                renderCatalogList();
+            } else if (tabName === "istorik") {
+                renderHistory();
+            }
+            updateFloatingCart();
+        }
+
+        // Category filtering in POS / Vant tab
+        function setCategoryFilter(category) {
+            currentCategory = category;
+            document.querySelectorAll(".cat-pill").forEach(pill => {
+                const active = pill.dataset.cat === category;
+                pill.className = active
+                    ? "cat-pill px-4 py-1.5 rounded-full text-xs font-bold bg-navy text-white transition whitespace-nowrap"
+                    : "cat-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 transition whitespace-nowrap";
+            });
+            renderSellGrid();
+        }
+
+        // Render catalog items in POS / Vant grid
+        function renderSellGrid() {
+            const grid = document.getElementById("sell-grid");
+            const searchTerm = (document.getElementById("search-input").value || "").trim().toLowerCase();
+
+            const filtered = products.filter(item => {
+                const matchesCat = currentCategory === "Tout" || item.category === currentCategory;
+                const matchesName = item.name.toLowerCase().includes(searchTerm);
+                return matchesCat && matchesName;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-2 bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">Pa gen okenn pwodwi oswa sèvis ki koresponn.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => {
+                const inCart = cart.find(c => c.id === item.id);
+                const stockNum = Number(item.stock) || 0;
+                const isOutOfStock = stockNum <= 0;
+                const badgeHtml = inCart
+                    ? `<span class="absolute top-2.5 right-2.5 bg-terracotta text-white text-[11px] font-extrabold px-2 py-0.5 rounded-full shadow-xs">${inCart.qty}</span>`
+                    : "";
+                const catStyle = item.category === "Pwodwi"
+                    ? "bg-navy/10 text-navy"
+                    : "bg-terracotta/10 text-terracotta";
+
+                return `
+                    <button
+                        type="button"
+                        onclick="addToCart('${item.id}')"
+                        ${isOutOfStock ? "disabled" : ""}
+                        class="relative bg-white p-3.5 rounded-2xl border ${isOutOfStock ? "border-slate-200 opacity-60 cursor-not-allowed" : "border-slate-200 hover:border-navy/40 active:scale-[0.98]"} text-left flex flex-col justify-between min-h-[120px] transition shadow-2xs"
+                    >
+                        ${badgeHtml}
+                        <div>
+                            <div class="flex items-center gap-1.5 mb-2">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${catStyle}">${item.category}</span>
+                                <span class="text-[10px] font-semibold ${isOutOfStock ? "text-red-600" : "text-slate-500"}">Stock: ${stockNum}</span>
+                            </div>
+                            <h3 class="font-bold text-xs text-slate-900 leading-snug line-clamp-2">${escapeHtml(item.name)}</h3>
+                        </div>
+                        <p class="font-extrabold text-sm text-navy mt-2">${formatHTG(item.price)}</p>
+                    </button>
+                `;
+            }).join("");
+        }
+
+        // Add product/service to cart respecting available stock
+        function addToCart(productId) {
+            const prod = products.find(p => p.id === productId);
+            if (!prod) return;
+
+            const maxStock = Math.max(0, Number(prod.stock) || 0);
+            if (maxStock <= 0) {
+                showToast("Atik sa a fini nan stock.");
+                return;
+            }
+
+            const existing = cart.find(c => c.id === productId);
+            if (existing) {
+                if (existing.qty >= maxStock) {
+                    showToast(`Maksimòm disponib nan stock: ${maxStock}`);
+                    return;
+                }
+                existing.qty += 1;
+            } else {
+                cart.push({
+                    id: prod.id,
+                    name: prod.name,
+                    price: Number(prod.price) || 0,
+                    category: prod.category,
+                    qty: 1
+                });
+            }
+
+            renderSellGrid();
+            renderActiveCart();
+            updateFloatingCart();
+        }
+
+        // Update cart item quantity directly from numeric input
+        function updateCartQuantity(productId, rawValue) {
+            const item = cart.find(c => c.id === productId);
+            const prod = products.find(p => p.id === productId);
+            if (!item) return;
+
+            // Allow empty while typing before normalizing
+            if (rawValue === "") return;
+
+            let parsed = parseInt(rawValue, 10);
+            if (isNaN(parsed) || parsed < 1) {
+                parsed = 1;
+            }
+
+            const maxStock = prod ? Math.max(1, Number(prod.stock) || 1) : parsed;
+            if (parsed > maxStock) {
+                parsed = maxStock;
+                showToast(`Kantite ajiste a ${maxStock} (stock disponib).`);
+            }
+
+            item.qty = parsed;
+            renderSellGrid();
+            renderActiveCart(productId);
+            updateFloatingCart();
+            if (!document.getElementById("checkout-modal").classList.contains("hidden")) {
+                renderCheckoutItems(productId);
+            }
+        }
+
+        function normalizeCartQuantityOnBlur(productId, rawValue) {
+            const item = cart.find(c => c.id === productId);
+            if (!item) return;
+            const parsed = parseInt(rawValue, 10);
+            if (isNaN(parsed) || parsed < 1) {
+                item.qty = 1;
+                renderSellGrid();
+                renderActiveCart();
+                updateFloatingCart();
+                if (!document.getElementById("checkout-modal").classList.contains("hidden")) {
+                    renderCheckoutItems();
+                }
+            }
+        }
+
+        function removeFromCart(productId) {
+            cart = cart.filter(c => c.id !== productId);
+            renderSellGrid();
+            renderActiveCart();
+            updateFloatingCart();
+            if (!document.getElementById("checkout-modal").classList.contains("hidden")) {
+                renderCheckoutItems();
+            }
+        }
+
+        function clearCart() {
+            cart = [];
+            renderSellGrid();
+            renderActiveCart();
+            updateFloatingCart();
+        }
+
+        function getCartTotal() {
+            return cart.reduce((sum, item) => sum + ((Number(item.price) || 0) * (Number(item.qty) || 0)), 0);
+        }
+
+        function getCartCount() {
+            return cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+        }
+
+        // Render cart lines inside POS / Vant view with direct numeric inputs and line subtotals
+        function renderActiveCart(preserveFocusId = null) {
+            const container = document.getElementById("active-cart-list");
+            const totalEl = document.getElementById("active-cart-total");
+            totalEl.textContent = formatHTG(getCartTotal());
+
+            if (cart.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Klike sou yon pwodwi oswa sèvis anwo a pou kòmanse yon vant.</p>`;
+                return;
+            }
+
+            container.innerHTML = cart.map(item => {
+                const lineSubtotal = item.price * item.qty;
+                return `
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 flex items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <p class="font-bold text-xs text-slate-900 truncate">${escapeHtml(item.name)}</p>
+                            <p class="text-[11px] text-slate-500">Pri: ${formatHTG(item.price)}</p>
+                            <p class="text-xs font-extrabold text-navy mt-0.5">Sou-total: ${formatHTG(lineSubtotal)}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="text-right">
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Kantite</label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    step="1"
+                                    data-qty-input="${item.id}"
+                                    value="${item.qty}"
+                                    oninput="updateCartQuantity('${item.id}', this.value)"
+                                    onblur="normalizeCartQuantityOnBlur('${item.id}', this.value)"
+                                    class="w-16 px-2 py-1.5 bg-white border border-slate-300 rounded-xl text-center text-sm font-extrabold text-navy focus:outline-none focus:border-navy"
+                                >
+                            </div>
+                            <button
+                                type="button"
+                                onclick="removeFromCart('${item.id}')"
+                                class="mt-4 p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition"
+                                title="Retire"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            if (preserveFocusId) {
+                const input = container.querySelector(`[data-qty-input="${preserveFocusId}"]`);
+                if (input) input.focus();
+            }
+        }
+
+        // Update floating pay bar visibility
+        function updateFloatingCart() {
+            const bar = document.getElementById("floating-cart");
+            const isVannVisible = !document.getElementById("tab-vann").classList.contains("hidden");
+            const count = getCartCount();
+            if (isVannVisible && count > 0) {
+                document.getElementById("cart-badge-count").textContent = count;
+                document.getElementById("cart-bar-total").textContent = formatHTG(getCartTotal());
+                bar.classList.remove("hidden");
+            } else {
+                bar.classList.add("hidden");
+            }
+        }
+
+        // Open checkout modal
+        function openCheckoutModal() {
+            if (cart.length === 0) {
+                showToast("Ajoute omwen yon atik nan panye a.");
+                return;
+            }
+            document.getElementById("checkout-error").classList.add("hidden");
+            document.getElementById("cust-name").value = "";
+            document.getElementById("cust-phone").value = "";
+            document.getElementById("cust-address").value = "";
+            document.getElementById("cash-received").value = "";
+            selectPaymentMethod("Kach");
+            renderCheckoutItems();
+            document.getElementById("checkout-modal").classList.remove("hidden");
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add("hidden");
+        }
+
+        // Render checkout line items with live subtotals and direct numeric quantity
+        function renderCheckoutItems(preserveFocusId = null) {
+            const container = document.getElementById("checkout-items");
+            if (cart.length === 0) {
+                closeModal("checkout-modal");
+                return;
+            }
+
+            container.innerHTML = cart.map(item => {
+                const subtotal = item.price * item.qty;
+                return `
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <p class="font-bold text-xs text-slate-900 truncate">${escapeHtml(item.name)}</p>
+                            <p class="text-[11px] text-slate-500">${formatHTG(item.price)} x ${item.qty} = <span class="font-extrabold text-navy">${formatHTG(subtotal)}</span></p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                data-checkout-qty="${item.id}"
+                                value="${item.qty}"
+                                oninput="updateCartQuantity('${item.id}', this.value)"
+                                onblur="normalizeCartQuantityOnBlur('${item.id}', this.value)"
+                                class="w-16 px-2 py-1.5 bg-white border border-slate-300 rounded-xl text-center text-xs font-extrabold text-navy focus:outline-none focus:border-navy"
+                            >
+                            <button type="button" onclick="removeFromCart('${item.id}')" class="p-1.5 text-slate-400 hover:text-red-600 rounded-xl">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            document.getElementById("checkout-total").textContent = formatHTG(getCartTotal());
+            calculateChange();
+
+            if (preserveFocusId) {
+                const input = container.querySelector(`[data-checkout-qty="${preserveFocusId}"]`);
+                if (input) input.focus();
+            }
+        }
+
+        // Select payment method (Kach, Kat, MonCash, Natcash)
+        function selectPaymentMethod(method) {
+            selectedPayment = method;
+            document.querySelectorAll(".pay-btn").forEach(btn => {
+                const active = btn.dataset.pay === method;
+                btn.className = active
+                    ? "pay-btn py-3 px-3 rounded-2xl border-2 border-navy bg-navy/5 text-navy font-extrabold text-xs flex items-center justify-center gap-2 transition"
+                    : "pay-btn py-3 px-3 rounded-2xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs flex items-center justify-center gap-2 transition";
+            });
+
+            const cashSection = document.getElementById("cash-section");
+            if (method === "Kach") {
+                cashSection.classList.remove("hidden");
+                calculateChange();
+            } else {
+                cashSection.classList.add("hidden");
+            }
+        }
+
+        // Calculate change or remaining balance for cash payments
+        function calculateChange() {
+            const total = getCartTotal();
+            const rawReceived = document.getElementById("cash-received").value;
+            const changeEl = document.getElementById("change-due");
+            const labelEl = document.getElementById("change-label");
+
+            if (rawReceived === "") {
+                labelEl.textContent = "Monnen pou remèt:";
+                changeEl.textContent = "0 HTG";
+                changeEl.className = "font-extrabold text-base text-emerald-600";
+                return;
+            }
+
+            const received = Number(rawReceived) || 0;
+            const diff = received - total;
+
+            if (diff >= 0) {
+                labelEl.textContent = "Monnen pou remèt:";
+                changeEl.textContent = formatHTG(diff);
+                changeEl.className = "font-extrabold text-base text-emerald-600";
+            } else {
+                labelEl.textContent = "Balans ki rete:";
+                changeEl.textContent = formatHTG(Math.abs(diff));
+                changeEl.className = "font-extrabold text-base text-red-600";
+            }
+        }
+
+        // Complete sale, deduct stock, save history, and display receipt
+        function completeSale() {
+            const errEl = document.getElementById("checkout-error");
+            errEl.classList.add("hidden");
+
+            if (cart.length === 0) {
+                errEl.textContent = "Panye a vid.";
+                errEl.classList.remove("hidden");
+                return;
+            }
+
+            const total = getCartTotal();
+            let received = total;
+            let change = 0;
+            let balanceDue = 0;
+
+            if (selectedPayment === "Kach") {
+                const rawReceived = document.getElementById("cash-received").value;
+                if (rawReceived === "") {
+                    received = total;
+                    change = 0;
+                    balanceDue = 0;
+                } else {
+                    received = Number(rawReceived) || 0;
+                    if (received >= total) {
+                        change = received - total;
+                        balanceDue = 0;
+                    } else {
+                        change = 0;
+                        balanceDue = total - received;
+                    }
+                }
+            }
+
+            const custName = (document.getElementById("cust-name").value || "").trim();
+            const custPhone = (document.getElementById("cust-phone").value || "").trim();
+            const custAddress = (document.getElementById("cust-address").value || "").trim();
+
+            // Deduct sold quantities from product stock
+            cart.forEach(cartItem => {
+                const prod = products.find(p => p.id === cartItem.id);
+                if (prod) {
+                    const currentStock = Number(prod.stock) || 0;
+                    prod.stock = Math.max(0, currentStock - cartItem.qty);
+                }
+            });
+            saveProducts();
+
+            const now = new Date();
+            const saleRecord = {
+                id: "CODA-" + Math.floor(100000 + Math.random() * 900000),
+                dateIso: now.toISOString(),
+                dateStr: now.toLocaleDateString("fr-HT"),
+                timeStr: now.toLocaleTimeString("fr-HT", { hour: "2-digit", minute: "2-digit" }),
+                items: cart.map(i => ({ ...i })),
+                total,
+                method: selectedPayment,
+                received,
+                change,
+                balanceDue,
+                customer: {
+                    name: custName,
+                    phone: custPhone,
+                    address: custAddress
+                }
+            };
+
+            salesHistory.unshift(saleRecord);
+            saveHistory();
+
+            cart = [];
+            renderSellGrid();
+            renderActiveCart();
+            renderCatalogList();
+            updateFloatingCart();
+            closeModal("checkout-modal");
+            openReceiptModal(saleRecord, false);
+            showToast("Vant lan anrejistre avèk siksè!");
+        }
+
+        // Open receipt modal for a sale
+        function openReceiptModal(sale, fromHistory = false) {
+            currentReceiptSale = sale;
+            hidePngPreview();
+            hideFallbackPanel();
+
+            document.getElementById("receipt-meta").textContent = `${sale.id} • ${sale.dateStr} ${sale.timeStr}`;
+            document.getElementById("receipt-method").textContent = sale.method;
+            document.getElementById("receipt-total").textContent = formatHTG(sale.total);
+
+            const custNameEl = document.getElementById("receipt-cust-name");
+            const custPhoneEl = document.getElementById("receipt-cust-phone");
+            const custAddrEl = document.getElementById("receipt-cust-address");
+
+            custNameEl.textContent = sale.customer && sale.customer.name ? `Non: ${sale.customer.name}` : "Non: Kliyan Kontwa";
+            custPhoneEl.textContent = sale.customer && sale.customer.phone ? `Telefòn: ${sale.customer.phone}` : "Telefòn: —";
+            custPhoneEl.classList.toggle("hidden", !(sale.customer && sale.customer.phone));
+
+            custAddrEl.textContent = sale.customer && sale.customer.address ? `Adrès: ${sale.customer.address}` : "";
+            custAddrEl.classList.toggle("hidden", !(sale.customer && sale.customer.address));
+
+            document.getElementById("receipt-items").innerHTML = sale.items.map(item => `
+                <div class="flex justify-between gap-2 text-slate-800">
+                    <span class="truncate">${item.qty}x ${escapeHtml(item.name)}</span>
+                    <span class="font-bold shrink-0">${formatHTG(item.price * item.qty)}</span>
+                </div>
+            `).join("");
+
+            const cashBox = document.getElementById("receipt-cash-box");
+            if (sale.method === "Kach") {
+                cashBox.classList.remove("hidden");
+                document.getElementById("receipt-received").textContent = formatHTG(sale.received);
+                const balLabel = document.getElementById("receipt-balance-label");
+                const balVal = document.getElementById("receipt-balance");
+                if ((sale.balanceDue || 0) > 0) {
+                    balLabel.textContent = "Balans ki rete:";
+                    balVal.textContent = formatHTG(sale.balanceDue);
+                    balVal.className = "font-extrabold text-red-600";
+                } else {
+                    balLabel.textContent = "Monnen remèt:";
+                    balVal.textContent = formatHTG(sale.change || 0);
+                    balVal.className = "font-extrabold text-emerald-700";
+                }
+            } else {
+                cashBox.classList.add("hidden");
+            }
+
+            const actionBtn = document.getElementById("receipt-action-btn");
+            if (fromHistory) {
+                actionBtn.textContent = "Fèmen Resi";
+                actionBtn.onclick = () => closeModal("receipt-modal");
+            } else {
+                actionBtn.textContent = "Nouvo Vant";
+                actionBtn.onclick = startNewSale;
+            }
+
+            document.getElementById("receipt-modal").classList.remove("hidden");
+        }
+
+        function startNewSale() {
+            cart = [];
+            closeModal("receipt-modal");
+            renderSellGrid();
+            renderActiveCart();
+            updateFloatingCart();
+        }
+
+        // Format clean plain-text receipt for WhatsApp and clipboard
+        function buildFormattedReceiptText(sale) {
+            const lines = [
+                `*${COMPANY_INFO.name} (${COMPANY_INFO.shortName})*`,
+                `Adrès: ${COMPANY_INFO.address}`,
+                `Tél: ${COMPANY_INFO.phones}`,
+                "--------------------------------",
+                `*Resi:* ${sale.id}`,
+                `*Dat/Lè:* ${sale.dateStr} ${sale.timeStr}`,
+                `*Peman:* ${sale.method}`
+            ];
+
+            if (sale.customer) {
+                if (sale.customer.name) lines.push(`*Kliyan:* ${sale.customer.name}`);
+                if (sale.customer.phone) lines.push(`*Telefòn:* ${sale.customer.phone}`);
+                if (sale.customer.address) lines.push(`*Adrès:* ${sale.customer.address}`);
+            }
+
+            lines.push("--------------------------------");
+            sale.items.forEach(item => {
+                lines.push(`${item.qty}x ${item.name} — ${formatHTG(item.price * item.qty)}`);
+            });
+            lines.push("--------------------------------");
+            lines.push(`*TOTAL: ${formatHTG(sale.total)}*`);
+
+            if (sale.method === "Kach") {
+                lines.push(`Resevwa: ${formatHTG(sale.received)}`);
+                if ((sale.balanceDue || 0) > 0) {
+                    lines.push(`Balans ki rete: ${formatHTG(sale.balanceDue)}`);
+                } else {
+                    lines.push(`Monnen: ${formatHTG(sale.change || 0)}`);
+                }
+            }
+
+            lines.push("", "Mèsi paske ou chwazi CODA!");
+            return lines.join("\n");
+        }
+
+        function hidePngPreview() {
+            document.getElementById("png-preview-panel").classList.add("hidden");
+        }
+
+        function hideFallbackPanel() {
+            document.getElementById("action-fallback-panel").classList.add("hidden");
+            document.getElementById("fallback-wa-link").classList.add("hidden");
+        }
+
+        function showFallbackPanel(title, message, text, waUrl = "") {
+            document.getElementById("fallback-title").textContent = title;
+            document.getElementById("fallback-message").textContent = message;
+            document.getElementById("fallback-text-area").value = text;
+
+            const waLink = document.getElementById("fallback-wa-link");
+            if (waUrl) {
+                waLink.href = waUrl;
+                waLink.classList.remove("hidden");
+            } else {
+                waLink.classList.add("hidden");
+            }
+            document.getElementById("action-fallback-panel").classList.remove("hidden");
+        }
+
+        // Print receipt (58mm thermal / PDF) with clean popup print window + fallback
+        function printReceipt() {
+            if (!currentReceiptSale) return;
+            const sale = currentReceiptSale;
+
+            const itemsRows = sale.items.map(item => `
+                <div style="display:flex;justify-content:space-between;gap:6px;margin:4px 0;">
+                    <span>${item.qty}x ${escapeHtml(item.name)}</span>
+                    <strong>${formatHTG(item.price * item.qty)}</strong>
+                </div>
+            `).join("");
+
+            const cashBlock = sale.method === "Kach"
+                ? `<div style="margin-top:6px;font-size:11px;">
+                    <div style="display:flex;justify-content:space-between;"><span>Resevwa:</span><span>${formatHTG(sale.received)}</span></div>
+                    <div style="display:flex;justify-content:space-between;"><span>${(sale.balanceDue || 0) > 0 ? "Balans:" : "Monnen:"}</span><span>${formatHTG((sale.balanceDue || 0) > 0 ? sale.balanceDue : (sale.change || 0))}</span></div>
+                   </div>`
+                : "";
+
+            const printHtml = `<!DOCTYPE html>
+<html lang="ht">
+<head>
+<meta charset="UTF-8">
+<title>Resi ${sale.id}</title>
+<style>
+  @page { size: 58mm auto; margin: 2mm; }
+  body { font-family: Arial, sans-serif; width: 54mm; margin: 0 auto; padding: 2mm; color: #000; font-size: 11px; }
+  .center { text-align: center; }
+  .bold { font-weight: bold; }
+  .hr { border-top: 1px dashed #000; margin: 6px 0; }
+  .row { display: flex; justify-content: space-between; margin: 3px 0; }
+</style>
+</head>
+<body>
+  <div class="center">
+    <div class="bold" style="font-size:12px;">${escapeHtml(COMPANY_INFO.name)}</div>
+    <div class="bold">${COMPANY_INFO.shortName}</div>
+    <div>${escapeHtml(COMPANY_INFO.address)}</div>
+    <div>Tél: ${escapeHtml(COMPANY_INFO.phones)}</div>
+  </div>
+  <div class="hr"></div>
+  <div class="row"><span>Resi:</span><span class="bold">${sale.id}</span></div>
+  <div class="row"><span>Dat/Lè:</span><span>${sale.dateStr} ${sale.timeStr}</span></div>
+  <div class="row"><span>Peman:</span><span class="bold">${sale.method}</span></div>
+  ${sale.customer && sale.customer.name ? `<div class="row"><span>Kliyan:</span><span>${escapeHtml(sale.customer.name)}</span></div>` : ""}
+  ${sale.customer && sale.customer.phone ? `<div class="row"><span>Tél Kliyan:</span><span>${escapeHtml(sale.customer.phone)}</span></div>` : ""}
+  ${sale.customer && sale.customer.address ? `<div class="row"><span>Adrès:</span><span>${escapeHtml(sale.customer.address)}</span></div>` : ""}
+  <div class="hr"></div>
+  ${itemsRows}
+  <div class="hr"></div>
+  <div class="row bold" style="font-size:13px;"><span>TOTAL:</span><span>${formatHTG(sale.total)}</span></div>
+  ${cashBlock}
+  <div class="hr"></div>
+  <div class="center" style="margin-top:8px;">Mèsi paske ou chwazi CODA!</div>
+</body>
+</html>`;
+
+            try {
+                const win = window.open("", "_blank", "width=340,height=560");
+                if (win && win.document) {
+                    win.document.open();
+                    win.document.write(printHtml);
+                    win.document.close();
+                    win.focus();
+                    setTimeout(() => {
+                        try {
+                            win.print();
+                        } catch (e) {
+                            window.print();
+                        }
+                    }, 200);
+                    return;
+                }
+            } catch (err) {
+                console.warn("Popup print fallback:", err);
+            }
+
+            // Fallback inside sandboxed preview where popups may be blocked
+            showFallbackPanel(
+                "Enpresyon / PDF (58mm)",
+                "Si fenèt enpresyon an bloke nan preview a, w ap ka kopye resi a oswa itilize opsyon Enprime navigatè a.",
+                buildFormattedReceiptText(sale)
+            );
+            try {
+                window.print();
+            } catch (e) {
+                showToast("Pare pou enprime / sove PDF.");
+            }
+        }
+
+        // Render receipt onto HTML5 Canvas, trigger PNG download, and display inline preview image
+        function downloadReceiptImage() {
+            if (!currentReceiptSale) return;
+            const sale = currentReceiptSale;
+
+            try {
+                const scale = 2;
+                const width = 420;
+                const pad = 24;
+
+                let extraHeight = 0;
+                if (sale.customer && sale.customer.name) extraHeight += 20;
+                if (sale.customer && sale.customer.phone) extraHeight += 20;
+                if (sale.customer && sale.customer.address) extraHeight += 20;
+                if (sale.method === "Kach") extraHeight += 42;
+
+                const height = 310 + (sale.items.length * 26) + extraHeight;
+
+                const canvas = document.createElement("canvas");
+                canvas.width = width * scale;
+                canvas.height = height * scale;
+                const ctx = canvas.getContext("2d");
+                ctx.scale(scale, scale);
+
+                // White receipt card
+                ctx.fillStyle = "#FFFFFF";
+                ctx.fillRect(0, 0, width, height);
+
+                // Top accent bar
+                ctx.fillStyle = "#13294B";
+                ctx.fillRect(0, 0, width, 8);
+                ctx.fillStyle = "#E63900";
+                ctx.fillRect(0, 8, width, 4);
+
+                let y = 34;
+                ctx.textAlign = "center";
+                ctx.fillStyle = "#13294B";
+                ctx.font = "bold 15px Inter, Arial, sans-serif";
+                ctx.fillText("Centre d'Ouverture pour le", width / 2, y);
+                y += 19;
+                ctx.fillText("Développement des Affaires (CODA)", width / 2, y);
+                y += 18;
+
+                ctx.fillStyle = "#475569";
+                ctx.font = "12px Inter, Arial, sans-serif";
+                ctx.fillText(COMPANY_INFO.address, width / 2, y);
+                y += 16;
+                ctx.fillText(`Tél: ${COMPANY_INFO.phones}`, width / 2, y);
+                y += 18;
+
+                drawReceiptDivider(ctx, pad, y, width - pad);
+                y += 20;
+
+                ctx.fillStyle = "#0F172A";
+                ctx.font = "bold 12px Inter, Arial, sans-serif";
+                ctx.fillText(`RESI: ${sale.id}  •  ${sale.dateStr} ${sale.timeStr}`, width / 2, y);
+                y += 18;
+
+                ctx.fillStyle = "#E63900";
+                ctx.font = "bold 12px Inter, Arial, sans-serif";
+                ctx.fillText(`Mwayen Peman: ${sale.method}`, width / 2, y);
+                y += 18;
+
+                // Customer details
+                if (sale.customer && (sale.customer.name || sale.customer.phone || sale.customer.address)) {
+                    drawReceiptDivider(ctx, pad, y, width - pad);
+                    y += 18;
+                    ctx.textAlign = "left";
+                    ctx.fillStyle = "#13294B";
+                    ctx.font = "bold 12px Inter, Arial, sans-serif";
+                    if (sale.customer.name) {
+                        ctx.fillText(`Kliyan: ${sale.customer.name}`, pad, y);
+                        y += 18;
+                    }
+                    ctx.fillStyle = "#334155";
+                    ctx.font = "12px Inter, Arial, sans-serif";
+                    if (sale.customer.phone) {
+                        ctx.fillText(`Telefòn: ${sale.customer.phone}`, pad, y);
+                        y += 18;
+                    }
+                    if (sale.customer.address) {
+                        ctx.fillText(`Adrès: ${sale.customer.address}`, pad, y);
+                        y += 18;
+                    }
+                }
+
+                drawReceiptDivider(ctx, pad, y, width - pad);
+                y += 20;
+
+                // Itemized rows
+                sale.items.forEach(item => {
+                    const lineTotal = formatHTG(item.price * item.qty);
+                    const label = `${item.qty}x ${item.name}`;
+                    ctx.textAlign = "left";
+                    ctx.fillStyle = "#1E293B";
+                    ctx.font = "12px Inter, Arial, sans-serif";
+                    ctx.fillText(label.length > 28 ? label.slice(0, 27) + "…" : label, pad, y);
+
+                    ctx.textAlign = "right";
+                    ctx.font = "bold 12px Inter, Arial, sans-serif";
+                    ctx.fillText(lineTotal, width - pad, y);
+                    y += 24;
+                });
+
+                drawReceiptDivider(ctx, pad, y, width - pad);
+                y += 24;
+
+                // Total
+                ctx.textAlign = "left";
+                ctx.fillStyle = "#13294B";
+                ctx.font = "bold 16px Inter, Arial, sans-serif";
+                ctx.fillText("TOTAL", pad, y);
+                ctx.textAlign = "right";
+                ctx.fillText(formatHTG(sale.total), width - pad, y);
+                y += 22;
+
+                if (sale.method === "Kach") {
+                    ctx.font = "12px Inter, Arial, sans-serif";
+                    ctx.fillStyle = "#475569";
+                    ctx.textAlign = "left";
+                    ctx.fillText(`Resevwa: ${formatHTG(sale.received)}`, pad, y);
+                    ctx.textAlign = "right";
+                    const balText = (sale.balanceDue || 0) > 0
+                        ? `Balans: ${formatHTG(sale.balanceDue)}`
+                        : `Monnen: ${formatHTG(sale.change || 0)}`;
+                    ctx.fillText(balText, width - pad, y);
+                    y += 20;
+                }
+
+                y += 10;
+                ctx.textAlign = "center";
+                ctx.fillStyle = "#64748B";
+                ctx.font = "italic 12px Inter, Arial, sans-serif";
+                ctx.fillText("Mèsi paske ou chwazi CODA!", width / 2, y);
+
+                const dataUrl = canvas.toDataURL("image/png");
+                const fileName = `${sale.id}.png`;
+
+                // Show inline PNG preview image & direct link so user can always view/save it
+                const previewImg = document.getElementById("receipt-png-preview");
+                const directLink = document.getElementById("receipt-png-direct-link");
+                previewImg.src = dataUrl;
+                directLink.href = dataUrl;
+                directLink.download = fileName;
+                document.getElementById("png-preview-panel").classList.remove("hidden");
+
+                // Trigger browser download
+                const link = document.createElement("a");
+                link.href = dataUrl;
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showToast("Imaj PNG resi a pare!");
+            } catch (err) {
+                console.error("PNG generation error:", err);
+                showToast("Pa t ka jenere imaj PNG a.");
+            }
+        }
+
+        function drawReceiptDivider(ctx, x1, y, x2) {
+            ctx.save();
+            ctx.strokeStyle = "#CBD5E1";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x1, y);
+            ctx.lineTo(x2, y);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Build formatted WhatsApp URL using customer phone (normalizes 8-digit Haiti numbers to 509<8-digits>)
+        function sendWhatsAppReceipt() {
+            if (!currentReceiptSale) return;
+            const sale = currentReceiptSale;
+
+            let digits = (sale.customer && sale.customer.phone)
+                ? String(sale.customer.phone).replace(/\D/g, "")
+                : "";
+
+            if (digits.length === 8) {
+                digits = "509" + digits;
+            } else if (digits.startsWith("00509")) {
+                digits = digits.slice(2);
+            }
+
+            const formattedText = buildFormattedReceiptText(sale);
+            const encodedText = encodeURIComponent(formattedText);
+            const waUrl = digits
+                ? `https://wa.me/${digits}?text=${encodedText}`
+                : `https://wa.me/?text=${encodedText}`;
+
+            try {
+                const win = window.open(waUrl, "_blank", "noopener,noreferrer");
+                if (!win) {
+                    showFallbackPanel(
+                        "Voye sou WhatsApp",
+                        digits
+                            ? `Nimewo detekte: +${digits}. Klike sou lyen an oswa kopye tèks resi a.`
+                            : "Pa gen nimewo kliyan ki antre. Klike sou lyen WhatsApp la pou chwazi kontak la oswa kopye resi a.",
+                        formattedText,
+                        waUrl
+                    );
+                }
+            } catch (err) {
+                showFallbackPanel(
+                    "Voye sou WhatsApp",
+                    "Klike sou lyen WhatsApp la anba a oswa kopye tèks resi a.",
+                    formattedText,
+                    waUrl
+                );
+            }
+        }
+
+        // Copy formatted receipt text with visual confirmation
+        function copyReceiptText() {
+            if (!currentReceiptSale) return;
+            const text = buildFormattedReceiptText(currentReceiptSale);
+            const btn = document.getElementById("copy-receipt-btn");
+
+            const markCopied = () => {
+                const originalHtml = btn.innerHTML;
+                btn.innerHTML = `<span>✓</span><span>Kopye!</span>`;
+                btn.classList.remove("bg-amber-500", "hover:bg-amber-600");
+                btn.classList.add("bg-navy");
+                showToast("Resi a kopye nan clipboard la!");
+                setTimeout(() => {
+                    btn.innerHTML = originalHtml;
+                    btn.classList.remove("bg-navy");
+                    btn.classList.add("bg-amber-500", "hover:bg-amber-600");
+                }, 1800);
+            };
+
+            const fallbackCopy = () => {
+                const textarea = document.createElement("textarea");
+                textarea.value = text;
+                textarea.setAttribute("readonly", "");
+                textarea.style.position = "fixed";
+                textarea.style.top = "0";
+                textarea.style.left = "0";
+                textarea.style.opacity = "0";
+                document.body.appendChild(textarea);
+                textarea.focus();
+                textarea.select();
+                try {
+                    document.execCommand("copy");
+                    markCopied();
+                } catch (e) {
+                    showFallbackPanel("Kopye Resi", "Seleksyone tèks resi a anba a epi kopye l manyèlman.", text);
+                }
+                document.body.removeChild(textarea);
+            };
+
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                navigator.clipboard.writeText(text).then(markCopied).catch(fallbackCopy);
+            } else {
+                fallbackCopy();
+            }
+        }
+
+        // ==================== CATALOG MANAGEMENT (PWODWI) ====================
+        function renderCatalogList() {
+            const list = document.getElementById("catalog-list");
+            if (!Array.isArray(products) || products.length === 0) {
+                list.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">Katalòg la vid. Peze "Ajoute" pou mete pwodwi oswa sèvis.</div>`;
+                return;
+            }
+
+            list.innerHTML = products.map(item => {
+                const stockNum = Number(item.stock) || 0;
+                const catClass = item.category === "Pwodwi" ? "text-navy bg-navy/10" : "text-terracotta bg-terracotta/10";
+                return `
+                    <div class="bg-white p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between gap-3 shadow-2xs">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${catClass}">${item.category}</span>
+                                <span class="text-[11px] font-semibold text-slate-500">Stock: ${stockNum}</span>
+                            </div>
+                            <h4 class="font-bold text-sm text-slate-900 truncate">${escapeHtml(item.name)}</h4>
+                            <p class="text-xs font-extrabold text-navy mt-0.5">${formatHTG(item.price)}</p>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="openEditProductModal('${item.id}')" class="p-2 text-slate-500 hover:text-navy hover:bg-slate-100 rounded-xl transition" title="Modifye">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                </svg>
+                            </button>
+                            <button type="button" onclick="deleteProduct('${item.id}')" class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition" title="Efase">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function openAddProductModal() {
+            document.getElementById("edit-prod-id").value = "";
+            document.getElementById("new-prod-name").value = "";
+            document.getElementById("new-prod-price").value = "";
+            document.getElementById("new-prod-cat").value = "Pwodwi";
+            document.getElementById("new-prod-stock").value = "10";
+            document.getElementById("product-modal-title").textContent = "Ajoute Pwodwi / Sèvis";
+            document.getElementById("product-modal-submit").textContent = "Anrejistre nan Katalòg la";
+            document.getElementById("add-product-modal").classList.remove("hidden");
+        }
+
+        function openEditProductModal(productId) {
+            const prod = products.find(p => p.id === productId);
+            if (!prod) return;
+
+            document.getElementById("edit-prod-id").value = prod.id;
+            document.getElementById("new-prod-name").value = prod.name;
+            document.getElementById("new-prod-price").value = prod.price;
+            document.getElementById("new-prod-cat").value = prod.category;
+            document.getElementById("new-prod-stock").value = Number(prod.stock) || 0;
+            document.getElementById("product-modal-title").textContent = "Modifye Pwodwi / Sèvis";
+            document.getElementById("product-modal-submit").textContent = "Sove Modifikasyon yo";
+            document.getElementById("add-product-modal").classList.remove("hidden");
+        }
+
+        function handleSaveProduct(event) {
+            event.preventDefault();
+            const editId = document.getElementById("edit-prod-id").value;
+            const name = (document.getElementById("new-prod-name").value || "").trim();
+            const price = Number(document.getElementById("new-prod-price").value);
+            const category = document.getElementById("new-prod-cat").value;
+            const stock = Math.max(0, parseInt(document.getElementById("new-prod-stock").value, 10) || 0);
+
+            if (!name || isNaN(price) || price <= 0) {
+                showToast("Tanpri antre yon non ak yon pri ki valid.");
+                return;
+            }
+
+            if (editId) {
+                const idx = products.findIndex(p => p.id === editId);
+                if (idx !== -1) {
+                    products[idx] = { ...products[idx], name, price, category, stock };
+                }
+                // Sync active cart item price/name if present
+                cart = cart.map(c => c.id === editId ? { ...c, name, price, category, qty: Math.min(c.qty, Math.max(1, stock || 1)) } : c);
+                showToast("Atik la modifye!");
+            } else {
+                products.unshift({
+                    id: "p-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+                    name,
+                    price,
+                    category,
+                    stock
+                });
+                showToast("Nouvo atik ajoute nan katalòg la!");
+            }
+
+            saveProducts();
+            closeModal("add-product-modal");
+            renderCatalogList();
+            renderSellGrid();
+            renderActiveCart();
+            updateFloatingCart();
+        }
+
+        function deleteProduct(productId) {
+            products = products.filter(p => p.id !== productId);
+            cart = cart.filter(c => c.id !== productId);
+            saveProducts();
+            renderCatalogList();
+            renderSellGrid();
+            renderActiveCart();
+            updateFloatingCart();
+            showToast("Atik la retire nan katalòg la.");
+        }
+
+        // ==================== SALES HISTORY (ISTORIK) ====================
+        function renderHistory() {
+            const list = document.getElementById("history-list");
+            const todayKey = new Date().toDateString();
+
+            const todaySales = salesHistory.filter(s => new Date(s.dateIso).toDateString() === todayKey);
+            const todayTotal = todaySales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+
+            document.getElementById("today-total").textContent = formatHTG(todayTotal);
+            document.getElementById("today-count").textContent = `${todaySales.length} vant`;
+
+            if (salesHistory.length === 0) {
+                list.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">Poko gen okenn vant anrejistre nan istorik la.</div>`;
+                return;
+            }
+
+            list.innerHTML = salesHistory.map((sale, index) => {
+                const totalQty = sale.items.reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
+                const custLabel = sale.customer && sale.customer.name ? ` • ${escapeHtml(sale.customer.name)}` : "";
+                return `
+                    <button
+                        type="button"
+                        onclick="openReceiptByIndex(${index})"
+                        class="w-full text-left bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-navy/40 flex items-center justify-between gap-3 transition shadow-2xs"
+                    >
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-extrabold text-xs text-navy">${sale.id}</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">${sale.method}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1 truncate">${sale.dateStr} ${sale.timeStr} • ${totalQty} atik${custLabel}</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <p class="font-extrabold text-sm text-navy">${formatHTG(sale.total)}</p>
+                            <span class="text-[11px] font-bold text-terracotta">Louvri Resi →</span>
+                        </div>
+                    </button>
+                `;
+            }).join("");
+        }
+
+        function openReceiptByIndex(index) {
+            const sale = salesHistory[index];
+            if (sale) {
+                openReceiptModal(sale, true);
+            }
+        }
+
+        function openClearHistoryModal() {
+            if (salesHistory.length === 0) {
+                showToast("Istorik la deja vid.");
+                return;
+            }
+            document.getElementById("clear-history-modal").classList.remove("hidden");
+        }
+
+        function confirmClearHistory() {
+            salesHistory = [];
+            saveHistory();
+            closeModal("clear-history-modal");
+            renderHistory();
+            showToast("Istorik vant lan efase.");
+        }
+
+        // Escape HTML characters for safe rendering
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        // Initialize app on load
+        window.onload = function () {
+            loadState();
+            renderSellGrid();
+            renderActiveCart();
+            renderCatalogList();
+            renderHistory();
+            updateFloatingCart();
+        };
+    </script>
+</body>
+</html>
